@@ -21,6 +21,9 @@ namespace shell::dock {
     // Compositor app id + WM class used to find windows (matches taskbar policy).
     std::string windowLookupIdLower;
     std::string windowLookupWmClassLower;
+    // Compositor-provided toplevel icon fallback (e.g. xdg-toplevel-icon-v1).
+    std::string customIconName;
+    std::string customIconPath;
     bool running = false;
     bool active = false;
     std::size_t instanceCount = 0;

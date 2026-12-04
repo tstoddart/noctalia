@@ -29,11 +29,21 @@ namespace {
   // A Wayland app id (e.g. "dev.zed.Zed") is rarely a valid icon theme name;
   // resolve it to a desktop entry's Icon key like the other window surfaces do,
   // then fall back to the raw app id.
-  void assignWindowIcon(LauncherResult& result, const std::string& appId) {
-    if (appId.empty()) {
+  void assignWindowIcon(LauncherResult& result, const WorkspaceWindowAssignment& window) {
+    result.appIcon = true;
+    if (!window.iconName.empty()) {
+      result.iconName = window.iconName;
       return;
     }
-    result.appIcon = true;
+    if (!window.iconPath.empty()) {
+      result.iconPath = window.iconPath;
+      return;
+    }
+    const std::string& appId = window.appId;
+    if (appId.empty()) {
+      result.appIcon = false;
+      return;
+    }
     if (const auto internal = internal_apps::metadataForAppId(appId);
         internal.has_value() && !internal->iconPath.empty()) {
       result.iconPath = internal->iconPath;
@@ -75,6 +85,8 @@ namespace {
                 .windowId = id,
                 .appId = window.appId,
                 .title = window.title,
+                .iconName = window.iconName,
+                .iconPath = window.iconPath,
                 .minimizeState = window.minimizeState,
             }
         );
@@ -126,7 +138,7 @@ std::vector<LauncherResult> WindowProvider::query(std::string_view text) const {
       }
       result.subtitle += i18n::tr("common.minimized");
     }
-    assignWindowIcon(result, candidate.window.appId);
+    assignWindowIcon(result, candidate.window);
     result.glyphName = "app-window";
     result.score = score;
     return result;

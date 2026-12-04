@@ -91,6 +91,26 @@ namespace {
     std::erase_if(windows, [&](const ToplevelInfo& window) { return !windowIds.contains(window.identifier); });
   }
 
+  void
+  applyAssignmentIcons(std::vector<ToplevelInfo>& windows, const std::vector<WorkspaceWindowAssignment>& assignments) {
+    if (windows.empty() || assignments.empty()) {
+      return;
+    }
+    std::unordered_map<std::string_view, const WorkspaceWindowAssignment*> byId;
+    byId.reserve(assignments.size());
+    for (const auto& assignment : assignments) {
+      if (!assignment.windowId.empty()) {
+        byId.emplace(assignment.windowId, &assignment);
+      }
+    }
+    for (auto& window : windows) {
+      if (const auto it = byId.find(window.identifier); it != byId.end()) {
+        window.iconName = it->second->iconName;
+        window.iconPath = it->second->iconPath;
+      }
+    }
+  }
+
   // Whether wlr-foreign-toplevel handles give the minimized state and take set_minimized and activation by wlr
   // identity: on labwc and on compositors Noctalia doesn't recognize.
   bool usesWlrToplevelState() {
@@ -1019,7 +1039,9 @@ std::vector<ToplevelInfo> CompositorPlatform::enrichedWindowsForApp(
       w.minimizeState = windowMinimizeState(w);
     }
     if (!windows.empty()) {
-      retainToplevelsWithWindowIds(windows, windowIdsFromAssignments(workspaceWindowAssignments(outputFilter)));
+      const auto assignments = workspaceWindowAssignments(outputFilter);
+      retainToplevelsWithWindowIds(windows, windowIdsFromAssignments(assignments));
+      applyAssignmentIcons(windows, assignments);
     }
     // Do not fall back to title/app-id matching while one side of the exact
     // identity join is still pending. The ext `done` or IPC update will retry.
@@ -1038,7 +1060,9 @@ std::vector<ToplevelInfo> CompositorPlatform::enrichedWindowsWithoutAppId(wl_out
       w.minimizeState = windowMinimizeState(w);
     }
     if (!windows.empty()) {
-      retainToplevelsWithWindowIds(windows, windowIdsFromAssignments(workspaceWindowAssignments(outputFilter)));
+      const auto assignments = workspaceWindowAssignments(outputFilter);
+      retainToplevelsWithWindowIds(windows, windowIdsFromAssignments(assignments));
+      applyAssignmentIcons(windows, assignments);
     }
     return windows;
   }
@@ -1625,6 +1649,8 @@ std::vector<WorkspaceWindowAssignment> CompositorPlatform::workspaceWindowAssign
             .title = window.title,
             .x = window.x,
             .y = window.y,
+            .iconName = window.iconName,
+            .iconPath = window.iconPath,
             .minimizeState = window.minimizeState,
         }
     );

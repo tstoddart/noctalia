@@ -214,7 +214,10 @@ private:
       const std::vector<WorkspaceModel>& nextWorkspaces
   );
   void buildDesktopIconIndex();
-  ResolvedIcon resolveIcon(const std::string& appId, const std::string& iconNameOrPath);
+  ResolvedIcon resolveIcon(
+      const std::string& appId, const std::string& iconNameOrPath, const std::string& customIconName = {},
+      const std::string& customIconPath = {}
+  );
   void openTaskContextMenu(const TaskModel& task, InputArea& area, const std::vector<TaskRef>& members = {});
   void activateAdjacentWorkspace(int direction);
   void activateAdjacentTask(int direction);

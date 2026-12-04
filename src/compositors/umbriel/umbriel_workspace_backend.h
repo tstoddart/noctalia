@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -59,6 +60,8 @@ private:
     std::string workspaceId;
     std::string appId;
     std::string title;
+    std::string iconName;
+    std::string iconPath;
     // Empty unless the window belongs to a scratchpad; members carry no workspace id.
     std::string scratchpad;
     std::string output;
@@ -79,6 +82,12 @@ private:
   using WorkspaceList = std::vector<std::pair<std::string, std::string>>;
   mutable std::vector<std::pair<std::string, WorkspaceList>> m_workspacesByOutput;
   std::unordered_set<std::string> m_occupiedWorkspaceIds;
+  struct CachedIcon {
+    std::uint64_t serial = 0;
+    std::string dataUri;
+  };
+  // Lazily fetched `data:image/png;base64,...` icons keyed by window id.
+  std::unordered_map<std::string, CachedIcon> m_iconCache;
   // IPC window snapshot in wire order: (window id, window).
   std::vector<std::pair<std::string, Window>> m_windows;
   std::optional<std::string> m_focusedWindowId;

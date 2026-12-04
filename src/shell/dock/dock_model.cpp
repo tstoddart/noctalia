@@ -191,6 +191,12 @@ namespace shell::dock {
         if (window.minimizeState.has_value() && window.minimizeState->minimized) {
           ++dockItem.minimizedCount;
         }
+        if (dockItem.customIconPath.empty() && !window.iconPath.empty()) {
+          dockItem.customIconPath = window.iconPath;
+        }
+        if (dockItem.customIconName.empty() && !window.iconName.empty()) {
+          dockItem.customIconName = window.iconName;
+        }
       }
       dockItem.allMinimized = !windows.empty() && dockItem.minimizedCount == windows.size();
       if (dockItem.allMinimized) {
@@ -228,6 +234,12 @@ namespace shell::dock {
         return false;
       }
       if (a.items[i].startupWmClassLower != b.items[i].startupWmClassLower) {
+        return false;
+      }
+      if (a.items[i].customIconName != b.items[i].customIconName) {
+        return false;
+      }
+      if (a.items[i].customIconPath != b.items[i].customIconPath) {
         return false;
       }
     }

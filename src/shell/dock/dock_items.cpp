@@ -576,7 +576,13 @@ namespace shell::dock {
       }
 
       std::string iconPath;
-      if (!model.entry.icon.empty()) {
+      if (!model.customIconName.empty()) {
+        iconPath = deps.iconResolver.resolve(model.customIconName, iconDecodeTarget);
+      }
+      if (iconPath.empty() && !model.customIconPath.empty()) {
+        iconPath = model.customIconPath;
+      }
+      if (iconPath.empty() && !model.entry.icon.empty()) {
         iconPath = deps.iconResolver.resolve(model.entry.icon, iconDecodeTarget);
       }
       if (iconPath.empty()) {

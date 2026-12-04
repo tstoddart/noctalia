@@ -45,8 +45,16 @@ namespace compositors::umbriel {
   }
 
   std::optional<nlohmann::json> UmbrielRuntime::requestCommand(std::string_view cmd) const {
+    return requestCommand(cmd, {});
+  }
+
+  std::optional<nlohmann::json>
+  UmbrielRuntime::requestCommand(std::string_view cmd, const std::vector<std::string>& args) const {
     nlohmann::json request = nlohmann::json::object();
     request["cmd"] = cmd;
+    if (!args.empty()) {
+      request["args"] = args;
+    }
     return send(request);
   }
 

@@ -49,6 +49,8 @@ struct ToplevelInfo {
   // True when `identifier` is an exact compositor-assigned window ID suitable
   // for direct focus/close actions and stable taskbar identity.
   bool exactIdentity = false;
+  std::string iconName;
+  std::string iconPath;
   std::optional<WindowMinimizeState> minimizeState;
 };
 

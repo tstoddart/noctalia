@@ -1992,7 +1992,7 @@ void TaskbarWidget::updateModels() {
       } else if (!window.exactIdentity && !window.identifier.empty()) {
         task.workspaceWindowId = window.identifier;
       }
-      task.icon = resolveIcon(run.runningAppId, run.entry.icon);
+      task.icon = resolveIcon(run.runningAppId, run.entry.icon, window.iconName, window.iconPath);
       task.workspaceKey = {};
       nextTasks.push_back(std::move(task));
     }
@@ -2019,7 +2019,7 @@ void TaskbarWidget::updateModels() {
       task.workspaceWindowId = window.identifier;
       task.exactWindowId = window.identifier;
     }
-    task.icon = resolveIcon({}, {});
+    task.icon = resolveIcon({}, {}, window.iconName, window.iconPath);
     nextTasks.push_back(std::move(task));
   }
 
@@ -2058,7 +2058,7 @@ void TaskbarWidget::updateModels() {
       task.title = assignment.title;
       task.workspaceWindowId = assignment.windowId;
       task.workspaceKey = assignment.workspaceKey;
-      task.icon = resolveIcon(assignment.appId, {});
+      task.icon = resolveIcon(assignment.appId, {}, assignment.iconName, assignment.iconPath);
       if (const auto entry = app_identity::findDesktopEntry(assignment.appId, desktopEntries()); entry.has_value()) {
         task.displayName = entry->name;
       }
@@ -2245,7 +2245,7 @@ void TaskbarWidget::updateModels() {
           task.nameLower = task.idLower;
           task.appIdLower = task.idLower;
           task.title = assignment.title;
-          task.icon = resolveIcon(task.appId, {});
+          task.icon = resolveIcon(task.appId, {}, assignment.iconName, assignment.iconPath);
           task.workspaceKey = assignment.workspaceKey;
           task.workspaceWindowId = assignment.windowId;
           task.workspaceOrder = i;
@@ -2702,7 +2702,7 @@ void TaskbarWidget::updateModels() {
         task.nameLower = task.idLower;
         task.appIdLower = task.idLower;
         task.title = assignment.title;
-        task.icon = resolveIcon(task.appId, {});
+        task.icon = resolveIcon(task.appId, {}, assignment.iconName, assignment.iconPath);
         task.workspaceKey = assignment.workspaceKey;
         task.workspaceWindowId = assignment.windowId;
         task.workspaceOrder = i;
@@ -2748,7 +2748,7 @@ void TaskbarWidget::updateModels() {
         task.handleKey = handleKey;
         task.order = static_cast<std::uint64_t>(std::numeric_limits<std::int32_t>::max()) + i;
         task.title = assignment.title;
-        task.icon = resolveIcon({}, {});
+        task.icon = resolveIcon({}, {}, assignment.iconName, assignment.iconPath);
         task.workspaceKey = assignment.workspaceKey;
         task.workspaceWindowId = assignment.windowId;
         if (m_platform.hasExactWindowIdentity()) {
@@ -3477,7 +3477,10 @@ void TaskbarWidget::buildDesktopIconIndex() {
   m_desktopEntriesVersion = desktopEntriesVersion();
 }
 
-ResolvedIcon TaskbarWidget::resolveIcon(const std::string& appId, const std::string& iconNameOrPath) {
+ResolvedIcon TaskbarWidget::resolveIcon(
+    const std::string& appId, const std::string& iconNameOrPath, const std::string& customIconName,
+    const std::string& customIconPath
+) {
   const int iconTargetSize =
       std::max(1, static_cast<int>(std::round(Style::baseGlyphSize * m_configOptions.iconScale * m_contentScale)));
 
@@ -3490,6 +3493,15 @@ ResolvedIcon TaskbarWidget::resolveIcon(const std::string& appId, const std::str
     }
     return ResolvedIcon{.path = m_iconResolver.resolve(name, iconTargetSize)};
   };
+
+  if (!customIconName.empty()) {
+    if (ResolvedIcon custom = resolveIconName(customIconName); !custom.path.empty()) {
+      return custom;
+    }
+  }
+  if (!customIconPath.empty()) {
+    return ResolvedIcon{.path = customIconPath};
+  }
 
   if (!iconNameOrPath.empty()) {
     if (ResolvedIcon primary = resolveIconName(iconNameOrPath); !primary.path.empty()) {

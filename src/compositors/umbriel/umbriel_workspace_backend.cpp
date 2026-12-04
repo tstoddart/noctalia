@@ -180,6 +180,8 @@ std::vector<WorkspaceWindow> UmbrielWorkspaceBackend::workspaceWindows(const std
             .x = window.x,
             .y = window.y,
             .outputName = {},
+            .iconName = window.iconName,
+            .iconPath = window.iconPath,
             .minimizeState = window.minimizeState,
         }
     );
@@ -218,6 +220,7 @@ void UmbrielWorkspaceBackend::cleanup() { m_runtime.cleanup(); }
 void UmbrielWorkspaceBackend::handleStreamReset() {
   const bool overviewWasOpen = m_overviewKnown && m_overviewOpen;
   m_windows.clear();
+  m_iconCache.clear();
   m_workspacesByOutput.clear();
   m_occupiedWorkspaceIds.clear();
   m_focusedWindowId.reset();
@@ -272,6 +275,8 @@ void UmbrielWorkspaceBackend::handleEvent(std::string_view event, const nlohmann
 
     std::vector<std::pair<std::string, Window>> next;
     next.reserve(data.size());
+    std::unordered_set<std::string> liveIconWindowIds;
+    liveIconWindowIds.reserve(data.size());
     std::optional<std::string> focused;
     for (const auto& entry : data) {
       if (!entry.is_object()) {
@@ -285,6 +290,25 @@ void UmbrielWorkspaceBackend::handleEvent(std::string_view event, const nlohmann
       window.workspaceId = jsonString(entry, "workspace");
       window.appId = jsonString(entry, "app_id");
       window.title = jsonString(entry, "title");
+      window.iconName = jsonString(entry, "icon_name");
+      const auto iconSerial = entry.value<std::uint64_t>("icon_serial", 0);
+      if (iconSerial > 0) {
+        liveIconWindowIds.insert(id);
+        if (const auto it = m_iconCache.find(id); it != m_iconCache.end() && it->second.serial == iconSerial) {
+          window.iconPath = it->second.dataUri;
+        } else if (
+            const auto reply = m_runtime.requestCommand("window-icon", {id}); reply.has_value() && reply->is_object()
+        ) {
+          const std::string pngBase64 = jsonString(*reply, "png_base64");
+          if (!pngBase64.empty()) {
+            std::string dataUri = "data:image/png;base64," + pngBase64;
+            m_iconCache[id] = CachedIcon{.serial = iconSerial, .dataUri = dataUri};
+            window.iconPath = std::move(dataUri);
+          } else {
+            m_iconCache[id] = CachedIcon{.serial = iconSerial, .dataUri = {}};
+          }
+        }
+      }
       window.scratchpad = jsonString(entry, "scratchpad");
       window.output = jsonString(entry, "output");
       window.visible = entry.value("visible", false);
@@ -297,6 +321,7 @@ void UmbrielWorkspaceBackend::handleEvent(std::string_view event, const nlohmann
       }
       next.emplace_back(id, std::move(window));
     }
+    std::erase_if(m_iconCache, [&](const auto& item) { return !liveIconWindowIds.contains(item.first); });
 
     if (next == m_windows) {
       return;
